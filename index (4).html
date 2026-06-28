@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Replay — 1001 Albums Picker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black:   #0D0D0D;
+      --vinyl:   #1A1A2E;
+      --groove:  #2A2A4A;
+      --gold:    #C9A84C;
+      --gold-lt: #E8C96A;
+      --cream:   #F5F0E8;
+      --muted:   #888;
+      --radius:  12px;
+    }
+
+    body {
+      background: var(--black);
+      color: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 16px 48px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 480px;
+      padding: 36px 0 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .wordmark {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.6rem;
+      letter-spacing: -0.5px;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .tagline {
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    main {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* setup */
+    #setup {
+      background: var(--vinyl);
+      border: 1px solid var(--groove);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    #setup h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.2rem;
+      font-weight: 400;
+    }
+
+    #setup p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+    .notice {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: rgba(201,168,76,0.08);
+      border: 1px solid rgba(201,168,76,0.22);
+      border-radius: 8px;
+      padding: 10px 13px;
+      line-height: 1.55;
+    }
+
+    .input-row { display: flex; gap: 8px; }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--black);
+      border: 1px solid var(--groove);
+      border-radius: 8px;
+      color: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem; /* must be ≥16px to prevent iOS Safari auto-zoom */
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus { border-color: var(--gold); }
+    input[type="text"]::placeholder { color: #555; }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.4; cursor: default; }
+
+    .btn-gold {
+      background: var(--gold);
+      color: var(--black);
+      padding: 10px 18px;
+      font-size: 0.88rem;
+    }
+    .btn-gold:hover:not(:disabled) { background: var(--gold-lt); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--groove);
+      padding: 10px 14px;
+      font-size: 0.8rem;
+    }
+    .btn-outline:hover { color: var(--cream); border-color: var(--muted); }
+
+    /* pick section */
+    #pick-section {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .user-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--vinyl);
+      border: 1px solid var(--groove);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+    }
+
+    .user-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .user-slug {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1rem;
+      color: var(--gold);
+    }
+
+    .user-actions { display: flex; gap: 8px; }
+
+    /* weights panel */
+    #weights-panel {
+      display: none;
+      background: var(--vinyl);
+      border: 1px solid var(--groove);
+      border-radius: var(--radius);
+      padding: 22px 22px 18px;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    #weights-panel h3 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.05rem;
+      font-weight: 400;
+    }
+
+    .weight-rows { display: flex; flex-direction: column; gap: 12px; }
+
+    .weight-row { display: flex; align-items: center; gap: 12px; }
+
+    .weight-stars { display: flex; gap: 2px; width: 88px; flex-shrink: 0; }
+
+    .ws { width: 14px; height: 14px; }
+    .ws.on  { fill: var(--gold); }
+    .ws.off { fill: var(--groove); }
+
+    input[type="number"] {
+      width: 62px;
+      background: var(--black);
+      border: 1px solid var(--groove);
+      border-radius: 6px;
+      color: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      padding: 6px 10px;
+      outline: none;
+      text-align: center;
+      transition: border-color 0.2s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus { border-color: var(--gold); }
+
+    .weight-hint { font-size: 0.75rem; color: var(--muted); }
+
+    .weights-footer { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+    /* pick button */
+    .btn-pick {
+      width: 100%;
+      background: var(--gold);
+      color: var(--black);
+      padding: 16px;
+      font-size: 1rem;
+      letter-spacing: 0.05em;
+      border-radius: var(--radius);
+    }
+    .btn-pick:hover:not(:disabled) { background: var(--gold-lt); }
+
+    /* result */
+    #result {
+      display: none;
+      background: var(--vinyl);
+      border: 1px solid var(--groove);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    #album-art { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+
+    .art-placeholder {
+      width: 100%; aspect-ratio: 1;
+      background: var(--groove);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .art-placeholder svg { opacity: 0.2; }
+
+    .result-body { padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .result-meta { display: flex; flex-direction: column; gap: 4px; }
+
+    #album-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.6rem; line-height: 1.15;
+    }
+    #album-artist { font-size: 0.95rem; color: var(--muted); font-weight: 300; }
+
+    .stars { display: flex; gap: 3px; }
+    .star { width: 18px; height: 18px; fill: none; stroke: var(--groove); stroke-width: 1.5; }
+    .star.filled { fill: var(--gold); stroke: var(--gold); }
+
+    .result-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn-spotify {
+      flex: 1; min-width: 160px; background: #1DB954; color: #000;
+      padding: 11px 14px; font-size: 0.88rem; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      text-decoration: none; font-family: 'DM Sans', sans-serif; font-weight: 500;
+      transition: opacity 0.15s;
+    }
+    .btn-spotify:hover { opacity: 0.88; }
+
+    /* status */
+    #status { font-size: 0.82rem; color: var(--muted); text-align: center; min-height: 20px; padding: 4px 0; }
+    .error-text { color: #e07070 !important; }
+
+    /* spinner */
+    .spinner {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid var(--groove); border-top-color: var(--gold);
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #result.revealed { animation: fadeUp 0.35s ease both; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    footer { margin-top: 40px; font-size: 0.72rem; color: #444; text-align: center; line-height: 1.8; }
+    footer a { color: #555; }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark">Replay</div>
+  <div class="tagline">Your 1001 Albums, weighted by love</div>
+</header>
+
+<main>
+
+  <!-- Setup -->
+  <div id="setup">
+    <h2>Enter your project name</h2>
+    <p>Find it in your 1001albumsgenerator.com profile URL — the last part after <em>/projects/</em>.</p>
+    <div class="notice">
+      ⚠️ Only albums you have <strong>already rated</strong> are eligible. Albums you haven't rated yet will never be selected.
+    </div>
+    <div class="input-row">
+      <input type="text" id="slug-input" placeholder="e.g. YourName" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn-gold" onclick="saveSlug()">Save</button>
+    </div>
+  </div>
+
+  <!-- Pick section -->
+  <div id="pick-section">
+
+    <div class="user-row">
+      <div>
+        <div class="user-label">Project</div>
+        <div class="user-slug" id="slug-display"></div>
+      </div>
+      <div class="user-actions">
+        <button class="btn-outline" onclick="toggleWeights()">Weights</button>
+        <button class="btn-outline" onclick="changeSlug()">Change</button>
+      </div>
+    </div>
+
+    <!-- Weights panel -->
+    <div id="weights-panel">
+      <h3>Adjust weights</h3>
+      <div class="notice">
+        ⚠️ Only albums you have rated are ever selected. Setting a weight to 0 excludes that star rating entirely. Unrated albums are always excluded regardless of these settings.
+      </div>
+      <div class="weight-rows" id="weight-rows"></div>
+      <div class="weights-footer">
+        <button class="btn-outline" onclick="resetWeights()">Reset to defaults</button>
+        <button class="btn-gold" onclick="saveWeights()">Save weights</button>
+      </div>
+    </div>
+
+    <div id="status"></div>
+
+    <button class="btn-pick" id="pick-btn" onclick="pickAlbum()">Pick an Album</button>
+
+    <!-- Result -->
+    <div id="result">
+      <img id="album-art" src="" alt="Album art" style="display:none">
+      <div class="art-placeholder" id="art-placeholder">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="28" stroke="white" stroke-width="2"/>
+          <circle cx="32" cy="32" r="10" stroke="white" stroke-width="2"/>
+          <circle cx="32" cy="32" r="3" fill="white"/>
+        </svg>
+      </div>
+      <div class="result-body">
+        <div class="result-meta">
+          <div id="album-title"></div>
+          <div id="album-artist"></div>
+        </div>
+        <div class="stars" id="stars-row"></div>
+        <div class="result-actions">
+          <a id="spotify-link" class="btn-spotify" href="#" target="_blank" rel="noopener" style="display:none">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+            Open in Spotify
+          </a>
+          <button class="btn-outline" onclick="pickAlbum()">Pick again</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<footer>
+  Pulls from your <a href="https://1001albumsgenerator.com" target="_blank">1001albumsgenerator.com</a> ratings.<br>
+  Only rated albums are eligible. Set a weight to 0 to exclude that rating.
+</footer>
+
+<script>
+  const DEFAULT_WEIGHTS = { 5: 10, 4: 7, 3: 1, 2: 0, 1: 0 };
+  const BASE_URL     = 'https://1001albumsgenerator.com/api/v1/projects/';
+  const STORAGE_KEY  = 'replay_slug';
+  const HISTORY_KEY  = 'replay_history';
+  const WEIGHTS_KEY  = 'replay_weights';
+  const STAR_PATH    = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z';
+
+  let cachedHistory = null;
+  let weightsOpen   = false;
+
+  function getWeights() {
+    const saved = localStorage.getItem(WEIGHTS_KEY);
+    return saved ? JSON.parse(saved) : { ...DEFAULT_WEIGHTS };
+  }
+
+  function buildWeightRows() {
+    const w = getWeights();
+    const container = document.getElementById('weight-rows');
+    container.innerHTML = '';
+    for (let stars = 5; stars >= 1; stars--) {
+      const row = document.createElement('div');
+      row.className = 'weight-row';
+
+      // star icons
+      const starsDiv = document.createElement('div');
+      starsDiv.className = 'weight-stars';
+      for (let i = 1; i <= 5; i++) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.classList.add('ws', i <= stars ? 'on' : 'off');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', STAR_PATH);
+        svg.appendChild(path);
+        starsDiv.appendChild(svg);
+      }
+
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.id   = 'w' + stars;
+      input.min  = '0';
+      input.max  = '99';
+      input.value = w[stars];
+
+      const hint = document.createElement('span');
+      hint.className = 'weight-hint';
+      hint.textContent = 'times as likely';
+
+      row.appendChild(starsDiv);
+      row.appendChild(input);
+      row.appendChild(hint);
+      container.appendChild(row);
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    buildWeightRows();
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) showPickPanel(saved);
+  });
+
+  function saveSlug() {
+    const val = document.getElementById('slug-input').value.trim();
+    if (!val) return;
+    localStorage.setItem(STORAGE_KEY, val);
+    localStorage.removeItem(HISTORY_KEY);
+    cachedHistory = null;
+    showPickPanel(val);
+  }
+
+  function changeSlug() {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(HISTORY_KEY);
+    cachedHistory = null;
+    document.getElementById('setup').style.display = 'block';
+    document.getElementById('pick-section').style.display = 'none';
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('weights-panel').style.display = 'none';
+    weightsOpen = false;
+    document.getElementById('slug-input').value = '';
+  }
+
+  function showPickPanel(slug) {
+    document.getElementById('setup').style.display = 'none';
+    document.getElementById('slug-display').textContent = slug;
+    document.getElementById('pick-section').style.display = 'flex';
+  }
+
+  function toggleWeights() {
+    weightsOpen = !weightsOpen;
+    document.getElementById('weights-panel').style.display = weightsOpen ? 'flex' : 'none';
+  }
+
+  function saveWeights() {
+    const w = {};
+    for (let s = 1; s <= 5; s++) {
+      w[s] = parseInt(document.getElementById('w' + s).value) || 0;
+    }
+    localStorage.setItem(WEIGHTS_KEY, JSON.stringify(w));
+    toggleWeights();
+    setStatus('Weights saved.');
+    setTimeout(() => setStatus(''), 2000);
+  }
+
+  function resetWeights() {
+    localStorage.removeItem(WEIGHTS_KEY);
+    buildWeightRows();
+  }
+
+  async function getHistory() {
+    if (cachedHistory) return cachedHistory;
+
+    const cached = localStorage.getItem(HISTORY_KEY);
+    if (cached) {
+      cachedHistory = JSON.parse(cached);
+      return cachedHistory;
+    }
+
+    const slug = localStorage.getItem(STORAGE_KEY);
+    setStatus('<span class="spinner"></span> Fetching your ratings…');
+
+    const res = await fetch(BASE_URL + encodeURIComponent(slug));
+    if (!res.ok) throw new Error(`Could not load project "${slug}". Check your project name.`);
+
+    const data = await res.json();
+    const history = (data.history || []).filter(e => e.rating >= 1);
+
+    if (!history.length) throw new Error('No rated albums found yet.');
+
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    cachedHistory = history;
+    return history;
+  }
+
+  function weightedPick(history) {
+    const weights = getWeights();
+    const pool = [];
+    for (const entry of history) {
+      const w = weights[entry.rating] || 0;
+      for (let i = 0; i < w; i++) pool.push(entry);
+    }
+    if (!pool.length) throw new Error('All weights are 0 — nothing to pick. Open Weights and adjust.');
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  async function pickAlbum() {
+    const btn = document.getElementById('pick-btn');
+    btn.disabled = true;
+    try {
+      const history = await getHistory();
+      const entry   = weightedPick(history);
+      setStatus('');
+      showResult(entry.album, entry.rating);
+    } catch (err) {
+      setStatus(err.message, true);
+      localStorage.removeItem(HISTORY_KEY);
+      cachedHistory = null;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function showResult(album, rating) {
+    const img         = document.getElementById('album-art');
+    const placeholder = document.getElementById('art-placeholder');
+
+    if (album.images && album.images.length) {
+      img.src = album.images[0].url || album.images[0];
+      img.style.display = 'block';
+      placeholder.style.display = 'none';
+      img.onerror = () => { img.style.display = 'none'; placeholder.style.display = 'flex'; };
+    } else {
+      img.style.display = 'none';
+      placeholder.style.display = 'flex';
+    }
+
+    document.getElementById('album-title').textContent  = album.name || album.title || 'Unknown Album';
+    document.getElementById('album-artist').textContent = album.artist || '';
+
+    const starsRow = document.getElementById('stars-row');
+    starsRow.innerHTML = '';
+    for (let i = 1; i <= 5; i++) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.classList.add('star');
+      if (i <= rating) svg.classList.add('filled');
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', STAR_PATH);
+      svg.appendChild(p);
+      starsRow.appendChild(svg);
+    }
+
+    const spotifyLink = document.getElementById('spotify-link');
+    const spotifyId   = album.spotifyId || album.spotify_id;
+    if (spotifyId) {
+      spotifyLink.href = `https://open.spotify.com/album/${spotifyId}`;
+      spotifyLink.style.display = 'flex';
+    } else {
+      spotifyLink.style.display = 'none';
+    }
+
+    const resultEl = document.getElementById('result');
+    resultEl.style.display = 'block';
+    resultEl.classList.remove('revealed');
+    void resultEl.offsetWidth;
+    resultEl.classList.add('revealed');
+  }
+
+  function setStatus(msg, isError = false) {
+    const el = document.getElementById('status');
+    el.innerHTML = msg;
+    el.className = isError ? 'error-text' : '';
+  }
+
+  document.getElementById('slug-input')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveSlug();
+  });
+</script>
+</body>
+</html>
