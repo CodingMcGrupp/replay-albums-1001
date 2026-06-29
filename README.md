@@ -10,8 +10,11 @@ By default:
 
 
 ⭐⭐⭐⭐⭐ albums are 10x as likely to be picked
+
 ⭐⭐⭐⭐ albums are 7x as likely to be picked
+
 ⭐⭐⭐ albums are 1x as likely to be picked
+
 ⭐⭐ and ⭐ albums are excluded (weight of 0)
 
 
